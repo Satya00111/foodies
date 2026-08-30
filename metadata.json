@@ -1,0 +1,6 @@
+{
+  "name": "QR Digital Menu & WhatsApp Food Ordering",
+  "description": "Mobile-first QR code digital menu and privacy-friendly WhatsApp ordering system for restaurants with table ordering, cart management, and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

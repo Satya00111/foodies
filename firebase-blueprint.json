@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "RestaurantConfig": {
+      "title": "RestaurantConfig",
+      "description": "Store profile, branding, tax rates, contact information, and service toggles for the restaurant.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "whatsappNumber": { "type": "string", "maxLength": 20 },
+        "displayPhone": { "type": "string", "maxLength": 30 },
+        "menuUrl": { "type": "string", "maxLength": 500 },
+        "currency": { "type": "string", "maxLength": 10 },
+        "address": { "type": "string", "maxLength": 300 },
+        "openingHours": { "type": "string", "maxLength": 150 },
+        "taxRatePercent": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "packagingFee": { "type": "number" },
+        "offersCommunityLink": { "type": "string", "maxLength": 500 },
+        "adminPin": { "type": "string", "maxLength": 20 },
+        "isDeliveryAvailable": { "type": "boolean" },
+        "isDineInAvailable": { "type": "boolean" },
+        "isTakeawayAvailable": { "type": "boolean" },
+        "headerImageUrl": { "type": "string", "maxLength": 1000 }
+      },
+      "required": ["name", "whatsappNumber", "currency"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Menu categories such as Pizza, Burgers, Drinks, Starters, etc.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "icon": { "type": "string", "maxLength": 20 },
+        "description": { "type": "string", "maxLength": 300 },
+        "sortOrder": { "type": "number" }
+      },
+      "required": ["id", "name", "icon", "sortOrder"]
+    },
+    "FoodItem": {
+      "title": "FoodItem",
+      "description": "Individual dishes and beverage offerings on the digital menu.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "name": { "type": "string", "maxLength": 150 },
+        "categoryId": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "price": { "type": "number" },
+        "isVeg": { "type": "boolean" },
+        "image": { "type": "string", "maxLength": 1500 },
+        "isAvailable": { "type": "boolean" },
+        "isChefSpecial": { "type": "boolean" },
+        "isBestseller": { "type": "boolean" },
+        "spicyLevel": { "type": "number" },
+        "prepTime": { "type": "string", "maxLength": 50 },
+        "calories": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "name", "categoryId", "price", "isVeg", "isAvailable"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer food orders submitted via WhatsApp or recorded in the system.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "timestamp": { "type": "number" },
+        "items": { "type": "array" },
+        "details": { "type": "object" },
+        "subtotal": { "type": "number" },
+        "tax": { "type": "number" },
+        "extraFee": { "type": "number" },
+        "total": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["sent_to_whatsapp", "preparing", "ready", "served", "completed", "cancelled"]
+        },
+        "whatsappMessage": { "type": "string", "maxLength": 5000 }
+      },
+      "required": ["id", "timestamp", "items", "details", "total", "status"]
+    }
+  },
+  "firestore": {
+    "/restaurant/{docId}": {
+      "schema": { "$ref": "#/entities/RestaurantConfig" },
+      "description": "Singleton configuration profile and settings for the restaurant."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Digital menu categories collection."
+    },
+    "/foodItems/{itemId}": {
+      "schema": { "$ref": "#/entities/FoodItem" },
+      "description": "Menu food items and drinks collection."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer food orders and status tracking."
+    }
+  }
+}

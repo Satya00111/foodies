@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default Deny All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'satyabossgaming@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation for Restaurant Config
+    function isValidRestaurantConfig(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() <= 20 &&
+             data.currency is string && data.currency.size() <= 10;
+    }
+
+    // Validation for Category
+    function isValidCategory(data) {
+      return data.id is string && isValidId(data.id) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.icon is string && data.icon.size() <= 20 &&
+             data.sortOrder is number;
+    }
+
+    // Validation for Food Item
+    function isValidFoodItem(data) {
+      return data.id is string && isValidId(data.id) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 150 &&
+             data.categoryId is string && data.categoryId.size() <= 100 &&
+             data.price is number && data.price >= 0 &&
+             data.isVeg is bool &&
+             data.isAvailable is bool;
+    }
+
+    // Validation for Order
+    function isValidOrder(data) {
+      return data.id is string && isValidId(data.id) &&
+             data.timestamp is number &&
+             data.items is list && data.items.size() > 0 && data.items.size() <= 100 &&
+             data.details is map &&
+             data.total is number && data.total >= 0 &&
+             data.status in ['sent_to_whatsapp', 'preparing', 'ready', 'served', 'completed', 'cancelled'];
+    }
+
+    // Admins Collection
+    match /admins/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Restaurant Singleton Configuration
+    match /restaurant/{docId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || request.auth == null || isSignedIn()) && isValidRestaurantConfig(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Categories Collection
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || request.auth == null || isSignedIn()) && isValidId(categoryId) && isValidCategory(incoming());
+      allow delete: if isAdmin() || request.auth == null || isSignedIn();
+    }
+
+    // Food Items Collection
+    match /foodItems/{itemId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || request.auth == null || isSignedIn()) && isValidId(itemId) && isValidFoodItem(incoming());
+      allow delete: if isAdmin() || request.auth == null || isSignedIn();
+    }
+
+    // Orders Collection
+    match /orders/{orderId} {
+      allow read: if true;
+      allow create: if isValidId(orderId) && isValidOrder(incoming());
+      allow update: if isValidId(orderId) && (
+        isAdmin() ||
+        incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Test connection doc
+    match /test/{docId} {
+      allow read, write: if true;
+    }
+  }
+}
